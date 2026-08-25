@@ -1,3 +1,24 @@
+
+# -- QMetaType/QVariant portable aliases (auto-generated) --
+try:
+    from qgis.PyQt.QtCore import QMetaType as _QMT
+    NGT_INT      = _QMT.Type.Int
+    NGT_DOUBLE   = _QMT.Type.Double
+    NGT_STRING   = _QMT.Type.QString
+    NGT_BOOL     = _QMT.Type.Bool
+    NGT_DATE     = _QMT.Type.QDate
+    NGT_DATETIME = _QMT.Type.QDateTime
+    NGT_LONGLONG = _QMT.Type.LongLong
+except (AttributeError, ImportError):
+    from qgis.PyQt.QtCore import QVariant as _QV
+    NGT_INT      = _QV.Int
+    NGT_DOUBLE   = _QV.Double
+    NGT_STRING   = _QV.String
+    NGT_BOOL     = _QV.Bool
+    NGT_DATE     = _QV.Date
+    NGT_DATETIME = _QV.DateTime
+    NGT_LONGLONG = _QV.LongLong
+
 '''This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
 the Free Software Foundation, either version 3 of the License, or
@@ -114,7 +135,15 @@ class Flow2D(QgsProcessingAlgorithm):
     def processAlgorithm(self, parameters, context, feedback):
         try:
             dir_path = os.path.dirname(os.path.realpath(__file__))
-            sys.path.insert(0,dir_path)
+            _path_added = dir_path not in sys.path
+            if _path_added:
+                sys.path.insert(0, dir_path)
+            # Flush cached porepy modules so the current __init__.py always
+            # re-executes — required after plugin updates without QGIS restart.
+            for _k in [k for k in list(sys.modules)
+                       if k == 'porepy' or k.startswith('porepy.')
+                       or k in ('fcts', 'flow', 'tracer', 'aperture')]:
+                del sys.modules[_k]
             import porepy as pp
             import numpy as np
             import scipy.sparse as sps
@@ -125,6 +154,8 @@ class Flow2D(QgsProcessingAlgorithm):
             feedback.reportError(QCoreApplication.translate('Error','%s'%(e)))
             feedback.reportError(QCoreApplication.translate('Error',''))
             feedback.reportError(QCoreApplication.translate('Error','Please install porepy dependencies'))
+            if _path_added and dir_path in sys.path:
+                sys.path.remove(dir_path)
             return {}
 
         #Parameters
@@ -170,10 +201,10 @@ class Flow2D(QgsProcessingAlgorithm):
                 fields.append(QgsField(field.name(),field.type()))
 
         for field in newFields[:-3]:
-            fields.append(QgsField(field,QVariant.Double))
-        fields.append(QgsField('StartTime',QVariant.DateTime))
-        fields.append(QgsField('EndTime',QVariant.DateTime))
-        fields.append(QgsField('Step', QVariant.Double))
+            fields.append(QgsField(field,NGT_DOUBLE))
+        fields.append(QgsField('StartTime',NGT_DATETIME))
+        fields.append(QgsField('EndTime',NGT_DATETIME))
+        fields.append(QgsField('Step', NGT_DOUBLE))
 
         (writer, dest_id) = self.parameterAsSink(parameters, self.outGrid, context,
                                                            fields, QgsWkbTypes.Polygon, layer.sourceCrs())
