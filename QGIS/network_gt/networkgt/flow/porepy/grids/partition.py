@@ -800,7 +800,11 @@ def grid_is_connected(
     c2c = c2c.tocsr()[cell_ind, :].tocsc()[:, cell_ind]
 
     # Represent the connections as a networkx graph and check for connectivity
-    graph = networkx.from_scipy_sparse_matrix(c2c)
+    # networkx 3.0 renamed from_scipy_sparse_matrix → from_scipy_sparse_array
+    try:
+        graph = networkx.from_scipy_sparse_array(c2c)
+    except AttributeError:
+        graph = networkx.from_scipy_sparse_matrix(c2c)
     is_connected = networkx.is_connected(graph)
 
     # Get the connected components of the network.
