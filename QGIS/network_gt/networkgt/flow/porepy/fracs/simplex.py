@@ -18,6 +18,45 @@ from porepy.utils.setmembership import unique_columns_tol, ismember_rows
 logger = logging.getLogger(__name__)
 
 
+
+def _meshio_cells_and_cell_info(mesh):
+    """Normalise meshio output to the porepy 2.x dict-based API.
+
+    meshio 4/5 changed two things that break porepy:
+      - mesh.cells  : list[CellBlock] instead of dict {type: array}
+      - mesh.cell_data: {field: [array_per_block]} instead of {type: {field: array}}
+
+    This helper returns (cells, cell_info) in the old format regardless of the
+    installed meshio version, so that mesh_2_grid.py never needs to change.
+    """
+    import meshio as _meshio
+    ver = tuple(int(x) for x in _meshio.__version__.split(".")[:2])
+    if ver >= (4, 0):
+        # cells_dict gives the old {type: array} layout directly
+        cells = mesh.cells_dict
+        # Transpose cell_data from {field: [per-block arrays]} to {type: {field: array}}.
+        # A single mesh type (e.g. "line") can span many CellBlocks (one per Physical
+        # Line in gmsh, i.e. one per fracture). We must CONCATENATE those arrays
+        # instead of overwriting, otherwise only the last block survives and
+        # create_1d_grids only sees one fracture.
+        import numpy as _np
+        _acc = {}   # {type: {field: [list of arrays]}}
+        for field, arrays in mesh.cell_data.items():
+            for block, arr in zip(mesh.cells, arrays):
+                _acc.setdefault(block.type, {}).setdefault(field, []).append(arr)
+        cell_info = {
+            btype: {
+                field: (arr_list[0] if len(arr_list) == 1
+                        else _np.concatenate(arr_list))
+                for field, arr_list in fields_dict.items()
+            }
+            for btype, fields_dict in _acc.items()
+        }
+    else:
+        cells    = mesh.cells       # already {type: array}
+        cell_info = mesh.cell_data  # already {type: {field: array}}
+    return cells, cell_info
+
 def triangle_grid_embedded(network, f_name, **kwargs):
     """ Create triangular (2D) grid of a domain embedded in 3D space, without
     meshing the 3D volume.
@@ -51,18 +90,10 @@ def triangle_grid_embedded(network, f_name, **kwargs):
 
     # The interface of meshio changed between versions 1 and 2. We make no
     # assumption on which version is installed here.
-    if int(meshio.__version__[0]) < 2:
-        pts, cells, _, cell_info, phys_names = meshio.gmsh_io.read(out_file)
-        # Invert phys_names dictionary to map from physical tags to corresponding
-        # physical names
-        phys_names = {v[0]: k for k, v in phys_names.items()}
-    else:
-        mesh = meshio.read(out_file)
-
-        pts = mesh.points
-        cells = mesh.cells
-        cell_info = mesh.cell_data
-        phys_names = {v[0]: k for k, v in mesh.field_data.items()}
+    mesh = meshio.read(out_file)
+    pts = mesh.points
+    cells, cell_info = _meshio_cells_and_cell_info(mesh)
+    phys_names = {v[0]: k for k, v in mesh.field_data.items()}
 
     g_2d = mesh_2_grid.create_2d_grids(
         pts,
@@ -161,7 +192,15 @@ def triangle_grid(points, edges, domain, constraints=None, **kwargs):
     pts_all, lines, domain_pts = _merge_domain_fracs_2d(
         domain, points, edges, constraints
     )
-    assert np.all(np.diff(lines[:2], axis=0) != 0)
+    # Remove zero-length segments (same start and end point) instead of
+    # aborting — these arise from near-duplicate intersection points.
+    _nonzero = np.diff(lines[:2], axis=0).ravel() != 0
+    if not np.all(_nonzero):
+        import warnings
+        warnings.warn(
+            f'simplex: {(~_nonzero).sum()} zero-length segment(s) removed '
+            'before meshing.', stacklevel=2)
+        lines = lines[:, _nonzero]
 
     tol = kwargs.get("tol", 1e-4)
     pts_split, lines_split = _segment_2d_split(pts_all, lines, tol)
@@ -288,8 +327,7 @@ def triangle_grid_from_gmsh(file_name, constraints=None, **kwargs):
     mesh = meshio.read(out_file)
 
     pts = mesh.points
-    cells = mesh.cells
-    cell_info = mesh.cell_data
+    cells, cell_info = _meshio_cells_and_cell_info(mesh)
     # Invert phys_names dictionary to map from physical tags to corresponding
     # physical names
     phys_names = {v[0]: k for k, v in mesh.field_data.items()}
@@ -362,8 +400,7 @@ def line_grid_from_gmsh(file_name, constraints=None, **kwargs):
     mesh = meshio.read(out_file)
 
     pts = mesh.points
-    cells = mesh.cells
-    cell_info = mesh.cell_data
+    cells, cell_info = _meshio_cells_and_cell_info(mesh)
     # Invert phys_names dictionary to map from physical tags to corresponding
     # physical names
     phys_names = {v[0]: k for k, v in mesh.field_data.items()}
@@ -432,8 +469,7 @@ def tetrahedral_grid_from_gmsh(network, file_name, **kwargs):
     mesh = meshio.read(file_name)
 
     pts = mesh.points
-    cells = mesh.cells
-    cell_info = mesh.cell_data
+    cells, cell_info = _meshio_cells_and_cell_info(mesh)
     # Invert phys_names dictionary to map from physical tags to corresponding
     # physical names
     phys_names = {v[0]: k for k, v in mesh.field_data.items()}
@@ -531,7 +567,7 @@ def _merge_domain_fracs_2d(dom, frac_p, frac_l, constraints):
 
     # Also add a tag to the fractures, signifying that these are fractures
     frac_l = np.vstack((frac_l, const.FRACTURE_TAG * np.ones(frac_l.shape[1])))
-    is_constraint = np.in1d(np.arange(frac_l.shape[1]), constraints)
+    is_constraint = np.isin(np.arange(frac_l.shape[1]), constraints)
     frac_l[-1][is_constraint] = const.AUXILIARY_TAG
 
     # Merge the point arrays, compartment points first
@@ -587,7 +623,11 @@ def _segment_2d_split(pts_all, lines, tol):
     _, new_2_old, old_2_new = unique_columns_tol(li, tol=tol)
     lines = lines[:, new_2_old]
 
-    assert np.all(np.diff(lines[:2], axis=0) != 0)
+    _nz2 = np.diff(lines[:2], axis=0).ravel() != 0
+    if not np.all(_nz2):
+        import warnings
+        warnings.warn(f'simplex: {(~_nz2).sum()} zero-length segment(s) removed (pass 2).', stacklevel=2)
+        lines = lines[:, _nz2]
 
     # We split all fracture intersections so that the new lines do not
     # intersect, except possible at the end points

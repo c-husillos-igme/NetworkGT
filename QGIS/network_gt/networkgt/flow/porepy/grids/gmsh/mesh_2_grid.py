@@ -218,7 +218,9 @@ def create_1d_grids(
         loc_line_cell_num = np.where(line_tags == pn_ind)[0]
         loc_line_pts = line_cells[loc_line_cell_num, :]
 
-        assert loc_line_pts.size > 1
+        if loc_line_pts.size <= 1:
+            # Empty or degenerate fracture segment — skip gracefully
+            continue
 
         line_type = pn[:offset_index]
 

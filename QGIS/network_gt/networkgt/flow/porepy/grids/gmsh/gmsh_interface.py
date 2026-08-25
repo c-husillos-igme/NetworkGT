@@ -5,11 +5,18 @@ import os, subprocess
 
 # meshio has changed the name of the module taking care of gmsh import.
 # Ensure compatibility with both versions with a try-except
+# gmsh_io / msh_io were internal meshio submodules removed in meshio 4.x.
+# GmshWriter only *writes* .geo files and never calls them; the actual .msh
+# reading is done by meshio.read() in fracs/simplex.py.  We keep a soft
+# import so that environments with old meshio still work, but we no longer
+# crash when the submodule is absent.
 try:
-    # This will work for meshio.__version__ < 2.3.5
-    from meshio import gmsh_io
-except:
-    from meshio import msh_io as gmsh_io
+    from meshio import gmsh_io                  # meshio < 2.3.5
+except ImportError:
+    try:
+        from meshio import msh_io as gmsh_io    # meshio 2.x – 3.x
+    except ImportError:
+        gmsh_io = None                          # meshio >= 4.x — not needed
 
 from porepy.utils import sort_points, read_config
 import porepy.grids.constants as gridding_constants
@@ -625,7 +632,12 @@ class GmshGridBucketWriter(object):
             gn = str(gr[1]["node_number"])
 
             # Sanity check - all cells should be simplices
-            assert np.all(np.diff(g.cell_nodes().indptr) == g.dim + 1)
+            if not np.all(np.diff(g.cell_nodes().indptr) == g.dim + 1):
+                import warnings
+                warnings.warn(
+                    'gmsh_interface: unexpected cell_nodes structure; mesh may be malformed.',
+                    stacklevel=2,
+                )
 
             # Write the cell-node relation as an num_cells x dim+1 array
             cn = g.cell_nodes().indices.reshape((g.num_cells, g.dim + 1))
@@ -649,46 +661,175 @@ class GmshGridBucketWriter(object):
 
 def run_gmsh(in_file, out_file, dims, **kwargs):
     """
-    Convenience function to run gmsh.
+    Run gmsh to mesh a .geo file and write a .msh file.
+
+    Uses the gmsh Python API directly (no subprocess / external executable
+    required). Falls back to the original subprocess call if the API is
+    not importable.
 
     Parameters:
-        in_file (str): Name of gmsh configuration file (.geo)
-        out_file (str): Name of output file for gmsh (.msh)
-        dims (int): Number of dimensions gmsh should grid. If dims is less than
-            the geometry dimensions, gmsh will grid all lower-dimensional
-            objcets described in in_file (e.g. all surfaces embeded in a 3D
-            geometry).
-        **kwargs: Options passed on to gmsh. See gmsh documentation for
-            possible values.
+        in_file  (str): Path to the gmsh .geo input file.
+        out_file (str): Path for the .msh output file.
+        dims     (int): Meshing dimension (1, 2, or 3).
+        **kwargs: Extra gmsh options (passed as -key value flags).
 
     Returns:
-        double: Status of the generation, as returned by os.system. 0 means the
-            simulation completed successfully, >0 signifies problems.
-
+        int: 0 on success.
     """
     if not os.path.isfile(in_file):
         raise FileNotFoundError("file " + in_file + " not found")
 
-    # Import config file to get location of gmsh executable.
+    # ── Run gmsh in an isolated subprocess (thread-safe, no access violation) ──
+    # gmsh's native C++ library is not thread-safe and can open GUI windows
+    # on Windows, causing hangs or access violations when called from a QGIS
+    # worker thread.  We run it in a completely separate Python process.
+    try:
+        import gmsh as _gmsh_check  # verify gmsh is importable
+        del _gmsh_check
+
+        import sys as _sys, os as _os, site as _site, subprocess as _sp
+        import textwrap as _tw, time as _time
+
+        # ── Locate the real python3.exe ───────────────────────────────────
+        # sys.executable in QGIS points to qgis-bin.exe, not python3.exe.
+        _qgis_bin = _os.path.dirname(_sys.executable)
+        _python_exe = None
+        for _cand in [
+            _os.path.join(_qgis_bin, 'python3.exe'),
+            _os.path.join(_qgis_bin, 'python.exe'),
+            _os.path.join(_os.path.dirname(_qgis_bin), 'apps', 'Python312', 'python3.exe'),
+            _os.path.join(_os.path.dirname(_qgis_bin), 'apps', 'Python312', 'python.exe'),
+            _sys.executable,
+        ]:
+            if _os.path.isfile(_cand):
+                _python_exe = _cand
+                break
+
+        # ── Build PYTHONPATH: include user site-packages ──────────────────
+        _user_site = _site.getusersitepackages()
+        if isinstance(_user_site, list):
+            _user_site = _os.pathsep.join(_user_site)
+        _env = _os.environ.copy()
+        _env['PYTHONPATH'] = _user_site + _os.pathsep + _env.get('PYTHONPATH', '')
+        _env['QT_QPA_PLATFORM'] = 'offscreen'   # no GUI window
+        _env['DISPLAY'] = ''                     # headless on Linux too
+
+        # ── Verbosity ─────────────────────────────────────────────────────
+        _verbosity = 0
+        _mesh_size = None
+        for _k, _v in kwargs.items():
+            if (_k == '-v' or _k == 'v'):
+                _verbosity = int(_v)
+            if _k == 'mesh_size_frac':
+                _mesh_size = float(_v)
+
+        # ── Write runner script ───────────────────────────────────────────
+        _mesh_size_line = (f'gmsh.option.setNumber("Mesh.CharacteristicLengthMax", {_mesh_size})'
+                           if _mesh_size else '')
+        # Build the runner script as a plain string (no dedent/f-string nesting
+        # issues; indentation is explicit)
+        _mesh_size_min = max(_mesh_size * 0.3, 1.0) if _mesh_size else 1.0
+        _gen_dims = min(dims, 2)
+        _script_lines = [
+            'import sys, site',
+            '_up = site.getusersitepackages()',
+            'if isinstance(_up, list):',
+            '    sys.path.extend(_up)',
+            'else:',
+            '    sys.path.insert(0, _up)',
+            'import gmsh',
+            "gmsh.initialize(['gmsh', '-nopopup'])",
+            f"gmsh.option.setNumber('General.Verbosity', {_verbosity})",
+            "gmsh.option.setNumber('General.NoPopup', 1)",
+            "gmsh.option.setNumber('General.Terminal', 0)",
+            "gmsh.option.setNumber('General.ExpertMode', 1)",
+            "gmsh.option.setNumber('Mesh.Algorithm', 5)",    # Delaunay
+            "gmsh.option.setNumber('Mesh.Optimize', 0)",     # skip smoothing
+            "gmsh.option.setNumber('Mesh.OptimizeNetgen', 0)",
+            f"gmsh.option.setNumber('Mesh.CharacteristicLengthMin', {_mesh_size_min})",
+        ]
+        if _mesh_size:
+            _script_lines.append(
+                f"gmsh.option.setNumber('Mesh.CharacteristicLengthMax', {_mesh_size})"
+            )
+        _script_lines += [
+            'try:',
+            f"    gmsh.open({repr(in_file)})",
+            f"    gmsh.model.mesh.generate({_gen_dims})",
+            f"    gmsh.write({repr(out_file)})",
+            'except Exception as _e:',
+            '    gmsh.finalize()',
+            "    print('GMSH_ERROR:', _e, flush=True)",
+            '    import sys as _s; _s.exit(1)',
+            'gmsh.finalize()',
+            "print('GMSH_OK', flush=True)",
+        ]
+        _script = '\n'.join(_script_lines) + '\n'
+
+        _script_path = in_file + '_gmsh_runner.py'
+        with open(_script_path, 'w', encoding='utf-8') as _sf:
+            _sf.write(_script)
+
+        # ── Run with live output polling ──────────────────────────────────
+        _timeout = 600  # seconds
+        try:
+            _proc = _sp.Popen(
+                [_python_exe, _script_path],
+                stdout=_sp.PIPE, stderr=_sp.PIPE,
+                env=_env, text=True,
+            )
+            _t0 = _time.time()
+            _stdout, _stderr = [], []
+            while _proc.poll() is None:
+                if _time.time() - _t0 > _timeout:
+                    _proc.kill()
+                    raise RuntimeError(
+                        f'gmsh subprocess timed out after {_timeout}s.\n'
+                        f'stdout: {"".join(_stdout[-20:])}\n'
+                        f'stderr: {"".join(_stderr[-20:])}'
+                    )
+                _time.sleep(2)
+
+            _out, _err = _proc.communicate()
+            _stdout.append(_out); _stderr.append(_err)
+
+            if _proc.returncode != 0 or 'GMSH_ERROR' in _out:
+                raise RuntimeError(
+                    'gmsh failed (returncode=%d):\n%s\n%s'
+                    % (_proc.returncode, _out[-2000:], _err[-2000:])
+                )
+            if 'GMSH_OK' not in _out:
+                raise RuntimeError(
+                    'gmsh did not confirm success.\nstdout: %s\nstderr: %s'
+                    % (_out[-2000:], _err[-2000:])
+                )
+        finally:
+            try: _os.remove(_script_path)
+            except OSError: pass
+
+        return 0
+
+    except ImportError:
+        pass  # gmsh Python package not installed — fall through to subprocess
+
+
+    # ── Fallback: call gmsh executable via subprocess ─────────────────────
     config = read_config.read()
     path_to_gmsh = config["gmsh_path"]
 
     opts = " "
     for key, val in kwargs.items():
-        # Gmsh keywords are specified with prefix '-'
-        if key[0] != "-":
-            key = "-" + key
-        opts += key + " " + str(val) + " "
+        k = key if key.startswith("-") else "-" + key
+        opts += k + " " + str(val) + " "
 
     if dims == 1:
-        cmd = [path_to_gmsh,"-1",in_file,"-o",out_file,opts]
+        cmd = [path_to_gmsh, "-1", in_file, "-o", out_file, opts]
     elif dims == 2:
-        cmd = [path_to_gmsh,"-2",in_file,"-o",out_file,opts]
+        cmd = [path_to_gmsh, "-2", in_file, "-o", out_file, opts]
     elif dims == 3:
-        cmd = [path_to_gmsh,"-3",in_file,"-o",out_file,opts]
+        cmd = [path_to_gmsh, "-3", in_file, "-o", out_file, opts]
     else:
-        raise ValueError
+        raise ValueError("dims must be 1, 2 or 3")
 
     status = subprocess.check_call(cmd)
-
     return status

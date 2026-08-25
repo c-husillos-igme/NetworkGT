@@ -15,7 +15,16 @@ import os, subprocess, tempfile
 from qgis.PyQt.QtCore import QCoreApplication
 from qgis.core import QgsProcessingAlgorithm
 from qgis.utils import iface
-from PyQt5.QtWidgets import QMessageBox, QFileDialog,QInputDialog,QLineEdit
+from qgis.PyQt.QtWidgets import QMessageBox, QFileDialog, QInputDialog, QLineEdit
+
+# Qt5/Qt6 portable: QMessageBox.StandardButton.Yes exists in both; the bare
+# _MB_YES was removed in PyQt6.
+try:
+    _MB_YES = QMessageBox.StandardButton.Yes
+    _MB_NO  = QMessageBox.StandardButton.No
+except AttributeError:  # very old PyQt5 without nested enum
+    _MB_YES = QMessageBox.Yes   # type: ignore[attr-defined]
+    _MB_NO  = QMessageBox.No    # type: ignore[attr-defined]
 
 
 class configureNetworkGT(QgsProcessingAlgorithm):
@@ -53,9 +62,9 @@ class configureNetworkGT(QgsProcessingAlgorithm):
     def processAlgorithm(self, parameters, context, feedback):
         if os.name == 'nt':
             reply = QMessageBox.question(iface.mainWindow(), 'Install NetworkGT Dependencies',
-                     'WARNING: Installing dependencies for NetworkGT may break the dependencies of other plugins and/or python modules. Do you wish to continue?', QMessageBox.Yes, QMessageBox.No)
+                     'WARNING: Installing dependencies for NetworkGT may break the dependencies of other plugins and/or python modules. Do you wish to continue?', _MB_YES, _MB_NO)
 
-            if reply == QMessageBox.Yes:
+            if reply == _MB_YES:
                 try:
                     is_admin = os.getuid() == 0
                 except AttributeError:
@@ -63,7 +72,7 @@ class configureNetworkGT(QgsProcessingAlgorithm):
                     is_admin = ctypes.windll.shell32.IsUserAnAdmin() != 0
 
                 modules = ['cython','numpy','scipy','scikit-image','sympy']
-                moduleVersions = ['pip','pandas','meshio == 2.3.8','chart_studio','plotly>=4.11.0','networkx==2.5']
+                moduleVersions = ['pip', 'pandas', 'meshio>=5.0,<6', 'plotly>=5.18', 'networkx>=3.0']
 
                 if not is_admin:
                     feedback.reportError(QCoreApplication.translate('Warning',"Attempted to install necessary python modules without admin access. Certain 'Digitising' and 'Flow' tools may not work."))
@@ -92,9 +101,9 @@ class configureNetworkGT(QgsProcessingAlgorithm):
                         continue
 
         reply = QMessageBox.question(iface.mainWindow(), 'Install NetworkGT Dependencies',
-                 'Do you want to configure gmsh?', QMessageBox.Yes, QMessageBox.No)
+                 'Do you want to configure gmsh?', _MB_YES, _MB_NO)
 
-        if reply == QMessageBox.Yes:
+        if reply == _MB_YES:
 
             fname,_ = QFileDialog.getOpenFileName(iface.mainWindow(),"Select Gmsh program", ""," All Files (*.*);; exe (*.exe);; app (*.app)")
             if os.path.exists(fname):
@@ -113,23 +122,6 @@ class configureNetworkGT(QgsProcessingAlgorithm):
             else:
                 feedback.reportError(QCoreApplication.translate('Warning','Please download the Gmsh program at http://gmsh.info/ or visit the NetworkGT website for more help at https://github.com/BjornNyberg/NetworkGT/wiki/Installation'))
 
-        reply = QMessageBox.question(iface.mainWindow(), 'Install NetworkGT Dependencies',
-                 'Do you want to configure Plotly Chart Studio?', QMessageBox.Yes, QMessageBox.No)
-
-        if reply == QMessageBox.Yes:
-            import chart_studio
-            uname,key='name','key'
-            chart_studio.tools.set_credentials_file(username=uname, api_key=key)
-            chart_studio.tools.set_config_file(world_readable=True, sharing='public')
-            uname, button = QInputDialog.getText(iface.mainWindow(), "Username","Enter Plotly Chart Studio Username", QLineEdit.Normal, "")
-            key, button2 = QInputDialog.getText(iface.mainWindow(), "API Key", "Enter Plotly Chart Studio API Key", QLineEdit.Normal, "")
-
-            if button and button2 and uname != '' and key != '':
-                chart_studio.tools.set_credentials_file(username=uname, api_key=key)
-                chart_studio.tools.set_config_file(world_readable=True, sharing='public')
-            else:
-                feedback.reportError(QCoreApplication.translate('Warning',
-                                                                'Please acquire a username and API key from https://chart-studio.plotly.com/settings/api or visit the NetworkGT website for more help at https://github.com/BjornNyberg/NetworkGT/wiki/Installation'))
         if os.name != 'nt':
             feedback.reportError(QCoreApplication.translate('Warning','For macOS and Linux users - manually install required modules or visit https://github.com/BjornNyberg/NetworkGT/wiki/Installation for more help.'))
 
