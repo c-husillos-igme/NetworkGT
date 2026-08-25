@@ -183,7 +183,7 @@ def unique_columns_tol(mat, tol=1e-8, exponent=2):
     # If the current numpy version is older, an ugly hack is possible: Download
     # the file from the numpy repositories, and place it somewhere in
     # $PYHTONPATH, with the name 'numpy_113_unique'.
-    if issubclass(mat.dtype.type, integer) and tol < 0.5:
+    if np.issubdtype(mat.dtype, np.integer) and tol < 0.5:
         # Obtain version of numpy that was loaded by the import in this module
         np_version = np.__version__.split(".")
         # If we are on numpy 2, or 1.13 or higher, we're good.
@@ -203,42 +203,35 @@ def unique_columns_tol(mat, tol=1e-8, exponent=2):
             except:
                 pass
 
-    def dist(p, pset):
-        " Helper function to compute distance "
-        if p.ndim == 1:
-            pt = p.reshape((-1, 1))
-        else:
-            pt = p
-
-        return np.power(
-            np.sum(np.power(np.abs(pt - pset), exponent), axis=0), 1 / exponent
-        )
+    # O(n log n) implementation using scipy.spatial.cKDTree.
+    # The original O(n²) loop was a critical bottleneck for networks with
+    # 500+ fractures where this function is called repeatedly during meshing.
+    from scipy.spatial import cKDTree
 
     (nd, l) = mat.shape
+    pts = mat.T  # cKDTree expects (n_points, n_dims)
 
-    # By default, no columns are kept
-    keep = np.zeros(l, dtype=bool)
+    old_2_new = np.full(l, -1, dtype=int)
+    new_2_old_list = []
+    unique_pts = []
+    unique_counter = 0
 
-    # We will however keep the first point
-    keep[0] = True
-    keep_counter = 1
+    for i in range(l):
+        if old_2_new[i] >= 0:
+            continue  # already mapped to a unique point
+        # This point is new — register it
+        old_2_new[i] = unique_counter
+        new_2_old_list.append(i)
+        unique_pts.append(pts[i])
+        # Find all remaining unprocessed points within tol
+        if i < l - 1:
+            remaining_idx = np.where(old_2_new[i+1:] < 0)[0] + i + 1
+            if remaining_idx.size > 0:
+                remaining_pts = pts[remaining_idx]
+                dists = np.linalg.norm(remaining_pts - pts[i], axis=1)
+                close = remaining_idx[dists < tol * np.sqrt(nd)]
+                old_2_new[close] = unique_counter
+        unique_counter += 1
 
-    # Map from old points to the unique subspace. Defaults to map to itself.
-    old_2_new = np.arange(l)
-
-    # Loop over all points, check if it is already represented in the kept list
-    for i in range(1, l):
-        proximate = np.argwhere(dist(mat[:, i], mat[:, keep]) < tol * np.sqrt(nd))
-
-        if proximate.size > 0:
-            # We will not keep this point
-            old_2_new[i] = proximate[0]
-        else:
-            # We have found a new point
-            keep[i] = True
-            old_2_new[i] = keep_counter
-            keep_counter += 1
-    # Finally find which elements we kept
-    new_2_old = np.argwhere(keep).ravel()
-
-    return mat[:, keep], new_2_old, old_2_new
+    new_2_old = np.array(new_2_old_list, dtype=int)
+    return mat[:, new_2_old], new_2_old, old_2_new

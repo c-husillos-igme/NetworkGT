@@ -208,11 +208,11 @@ def slice_indices(A, slice_ind):
 
     if isinstance(slice_ind, int):
         indices = A.indices[
-            slice(A.indptr[int(slice_ind)], A.indptr[int(slice_ind + 1)])
+            slice(A.indptr[int(np.asarray(slice_ind).flat[0])], A.indptr[int(np.asarray(slice_ind + 1).flat[0])])
         ]
     elif slice_ind.size == 1:
         indices = A.indices[
-            slice(A.indptr[int(slice_ind)], A.indptr[int(slice_ind + 1)])
+            slice(A.indptr[int(np.asarray(slice_ind).flat[0])], A.indptr[int(np.asarray(slice_ind + 1).flat[0])])
         ]
     else:
         indices = A.indices[mcolon(A.indptr[slice_ind], A.indptr[slice_ind + 1])]
@@ -253,11 +253,17 @@ def slice_mat(A, ind):
     if isinstance(ind, int):
         N = 1
         indptr = np.zeros(2)
-        ind_slice = slice(A.indptr[int(ind)], A.indptr[int(ind + 1)])
+        ind_slice = slice(
+            A.indptr[int(np.asarray(ind).flat[0])],
+            A.indptr[int(np.asarray(ind + 1).flat[0])],
+        )
     elif ind.size == 1:
         N = 1
         indptr = np.zeros(2)
-        ind_slice = slice(A.indptr[int(ind)], A.indptr[int(ind + 1)])
+        ind_slice = slice(
+            A.indptr[int(np.asarray(ind).flat[0])],
+            A.indptr[int(np.asarray(ind + 1).flat[0])],
+        )
     else:
         N = ind.size
         indptr = np.zeros(ind.size + 1)

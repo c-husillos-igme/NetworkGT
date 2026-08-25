@@ -2363,16 +2363,16 @@ class FractureNetwork3d(object):
         #     (Note: one fracture may still be involved):
         #         Tag it as auxiliary
         for e, e2f in enumerate(edges_2_frac):
-            if any(np.in1d(e2f, boundary_polygons)):
+            if any(np.isin(e2f, boundary_polygons)):
                 edge_tags[e] = constants.DOMAIN_BOUNDARY_TAG
-                if all(np.in1d(e2f, boundary_polygons)):
+                if all(np.isin(e2f, boundary_polygons)):
                     # The point is not associated with a fracture extending to the boundary
                     point_tags[edges[:, e]] = constants.DOMAIN_BOUNDARY_TAG
                 else:
                     # The point is on the boundary, but also on a fracture
                     point_tags[edges[:, e]] = constants.FRACTURE_TAG
                 continue
-            subdomain_parents = np.in1d(e2f, subdomain_polygons)
+            subdomain_parents = np.isin(e2f, subdomain_polygons)
             if any(subdomain_parents) and e2f.size - sum(subdomain_parents) < 2:
                 # Intersection of at most one fracture with one (or more)
                 # subdomain boundaries.
@@ -2388,7 +2388,7 @@ class FractureNetwork3d(object):
             for e in es:
                 sds.append(edges_2_frac[e])
             sds = np.unique(np.concatenate(sds))
-            subdomain_parents = np.in1d(sds, subdomain_polygons)
+            subdomain_parents = np.isin(sds, subdomain_polygons)
             if all(subdomain_parents) and sum(subdomain_parents) > 2:
                 point_tags[p] = constants.AUXILIARY_TAG
 

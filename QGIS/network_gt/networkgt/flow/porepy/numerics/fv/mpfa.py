@@ -430,7 +430,7 @@ class Mpfa(FVElliptic):
 
         # Boundary conditions are slightly more complex. Find local faces
         # that are on the global boundary.
-        loc_bound_ind = np.argwhere(np.in1d(l2g_faces, glob_bound_face)).ravel("F")
+        loc_bound_ind = np.argwhere(np.isin(l2g_faces, glob_bound_face)).ravel("F")
         loc_cond = np.array(loc_bound_ind.size * ["neu"])
         # Then pick boundary condition on those faces.
         if loc_bound_ind.size > 0:

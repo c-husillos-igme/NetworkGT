@@ -517,7 +517,7 @@ def update_cell_faces(
 
     # Find elements in the cell-face relation that are also along the
     # intersection, and should be replaced
-    hit = np.where(np.in1d(cf, delete_faces))[0]
+    hit = np.where(np.isin(cf, delete_faces))[0]
 
     # Mapping from cell_face of 2d grid to cells in 1d grid. Can be combined
     # with deleted_2_new_faces to match new and old faces

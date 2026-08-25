@@ -128,7 +128,7 @@ class MortarGrid(object):
                 cells_on_second_side = faces > np.median(faces)
                 cells[cells_on_second_side] += num_cells
             else:
-                cells_on_second_side = np.in1d(faces, face_duplicate_ind)
+                cells_on_second_side = np.isin(faces, face_duplicate_ind)
                 cells[cells_on_second_side] += num_cells
 
         shape = (num_cells * self.num_sides(), face_cells.shape[1])

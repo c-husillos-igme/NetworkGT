@@ -257,7 +257,7 @@ class Mpsa:
             # interaction regions may be structured so that some faces have previously
             # been partially discretized even if it has not been their turn until now)
             eliminate_face = np.where(
-                np.logical_not(np.in1d(l2g_faces, faces_in_subgrid))
+                np.logical_not(np.isin(l2g_faces, faces_in_subgrid))
             )[0]
             self._remove_nonlocal_contribution(
                 eliminate_face,
@@ -1757,7 +1757,7 @@ class Mpsa:
         # # Find the equations for the x-values
         # x_row = np.arange(0, round(ncasym.shape[0]/nd))
         # # Only pick out the ones that have to many Neumann conditions
-        # move_row = np.in1d(x_row, dof_elim)
+        # move_row = np.isin(x_row, dof_elim)
         # Find the column index of entries
         # x_ind_s = ncasym.indptr[x_row[move_row]]
         # x_ind_e = ncasym.indptr[x_row[move_row] + 1]
@@ -1772,7 +1772,7 @@ class Mpsa:
         #
         # # Similar for the y-coordinates
         # y_row = np.arange(round(ncasym.shape[0]/nd), round(2*ncasym.shape[0]/nd))
-        # move_row = np.in1d(y_row, dof_elim)
+        # move_row = np.isin(y_row, dof_elim)
         # y_ind_s = ncasym.indptr[y_row[move_row]]
         # y_ind_e = ncasym.indptr[y_row[move_row] + 1]
         # y_pntr = pp.utils.mcolon.mcolon(y_ind_s, y_ind_e)

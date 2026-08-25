@@ -476,7 +476,7 @@ class Biot(Mpsa):
             # interaction regions may be structured so that some faces have previously
             # been partially discretized even if it has not been their turn until now)
             eliminate_face = np.where(
-                np.logical_not(np.in1d(l2g_faces, faces_in_subgrid))
+                np.logical_not(np.isin(l2g_faces, faces_in_subgrid))
             )[0]
             self._remove_nonlocal_contribution(
                 eliminate_face,
@@ -490,7 +490,7 @@ class Biot(Mpsa):
             )
 
             eliminate_cell = np.where(
-                np.logical_not(np.in1d(l2g_cells, cells_in_subgrid))
+                np.logical_not(np.isin(l2g_cells, cells_in_subgrid))
             )[0]
             self._remove_nonlocal_contribution(
                 eliminate_cell, 1, loc_div_u, loc_bound_div_u, loc_biot_stab

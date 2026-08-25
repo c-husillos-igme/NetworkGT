@@ -165,7 +165,7 @@ class UpwindCoupling(
             cells_slave, cells_master = data_edge["face_cells"].nonzero()
             not_zero = ~np.isclose(np.zeros(darcy_flux.shape), darcy_flux, atol=0)
             if not np.any(not_zero):
-                return np.Inf
+                return np.inf
 
             diff = (
                 g_master.cell_centers[:, cells_master]

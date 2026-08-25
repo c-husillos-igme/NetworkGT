@@ -117,7 +117,7 @@ class BoundaryCondition(AbstractBoundaryCondition):
                                         array must match number of faces"""
                     )
                 faces = np.argwhere(faces)
-            if not np.all(np.in1d(faces, bf)):
+            if not np.all(np.isin(faces, bf)):
                 raise ValueError(
                     "Give boundary condition only on the \
                                  boundary"
@@ -125,7 +125,7 @@ class BoundaryCondition(AbstractBoundaryCondition):
             domain_boundary_and_tips = np.argwhere(
                 np.logical_or(g.tags["domain_boundary_faces"], g.tags["tip_faces"])
             )
-            if not np.all(np.in1d(faces, domain_boundary_and_tips)):
+            if not np.all(np.isin(faces, domain_boundary_and_tips)):
                 warnings.warn(
                     "You are now specifying conditions on internal \
                               boundaries. Be very careful!"
@@ -214,7 +214,7 @@ class BoundaryConditionNode(AbstractBoundaryCondition):
                                         array must match number of nodes"""
                     )
                 nodes = np.argwhere(nodes)
-            if not np.all(np.in1d(nodes, bn)):
+            if not np.all(np.isin(nodes, bn)):
                 raise ValueError(
                     "Give boundary condition only on the \
                                  boundary"
@@ -222,7 +222,7 @@ class BoundaryConditionNode(AbstractBoundaryCondition):
             domain_boundary_and_tips = np.argwhere(
                 np.logical_or(g.tags["domain_boundary_nodes"], g.tags["tip_nodes"])
             )
-            if not np.all(np.in1d(nodes, domain_boundary_and_tips)):
+            if not np.all(np.isin(nodes, domain_boundary_and_tips)):
                 warnings.warn(
                     "You are now specifying conditions on internal \
                               boundaries. Be very careful!"
@@ -352,7 +352,7 @@ class BoundaryConditionVectorial(AbstractBoundaryCondition):
                     )
                 faces = np.argwhere(faces)
 
-            if not np.all(np.in1d(faces, self.bf)):
+            if not np.all(np.isin(faces, self.bf)):
                 raise ValueError("Give boundary condition only on the boundary")
             if isinstance(cond, str):
                 cond = [cond] * faces.size

@@ -463,7 +463,7 @@ def duplicate_nodes(g, nodes, offset):
             # color
             colored_faces = sparse_mat.slice_indices(g.cell_faces, cells[ix == j])
             colored_faces = np.unique(colored_faces)
-            is_colored = np.in1d(faces_of_node_t, colored_faces, assume_unique=True)
+            is_colored = np.isin(faces_of_node_t, colored_faces, assume_unique=True)
 
             faces = np.append(faces, faces_of_node_t[is_colored])
             # These faces are then attached to new node number j.
@@ -577,7 +577,7 @@ def remove_nodes(g, rem):
     rem - a ndarray of indecies of nodes to be removed
     """
     all_rows = np.arange(g.face_nodes.shape[0])
-    rows_to_keep = np.where(np.logical_not(np.in1d(all_rows, rem)))[0]
+    rows_to_keep = np.where(np.logical_not(np.isin(all_rows, rem)))[0]
     g.face_nodes = g.face_nodes[rows_to_keep, :]
     g.nodes = g.nodes[:, rows_to_keep]
     return g

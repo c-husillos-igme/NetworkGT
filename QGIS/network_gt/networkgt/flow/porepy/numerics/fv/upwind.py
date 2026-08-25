@@ -384,7 +384,7 @@ class Upwind:
 
         if_outflow_faces = if_faces.copy()
         if_outflow_faces.data[:] = 0
-        if_outflow_faces.data[np.in1d(if_faces.indices, outflow_faces)] = 1
+        if_outflow_faces.data[np.isin(if_faces.indices, outflow_faces)] = 1
 
         if_outflow_cells = if_outflow_faces.transpose() * flow_faces
         if_outflow_cells.tocsr()
