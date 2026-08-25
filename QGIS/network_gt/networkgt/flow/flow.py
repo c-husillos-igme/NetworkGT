@@ -70,8 +70,27 @@ class Flow(object):
 
         A, b = self.assembler.assemble_matrix_rhs()
 
-        # solve the problem
+        # Solve the system. If the result contains NaN (caused by isolated
+        # fractures with pure-Neumann BCs creating singular sub-blocks),
+        # apply a targeted regularisation: add a tiny perturbation ONLY to
+        # DOFs whose diagonal entry is very small (< 1e-6 x median), which
+        # are the DOFs of the disconnected Neumann components.
+        # Using max_diagonal would also perturb the large mortar entries
+        # (which can be 1e9x larger than flow entries) and destroy the solution.
         p = sps.linalg.spsolve(A, b)
+
+        if np.any(np.isnan(p)):
+            _diag = np.abs(A.diagonal())
+            _nonzero_diag = _diag[_diag > 0]
+            if _nonzero_diag.size > 0:
+                _med = float(np.median(_nonzero_diag))
+                _threshold = _med * 1e-6
+                # Only regularise DOFs whose diagonal is below threshold
+                _mask = (_diag < _threshold).astype(float)
+                if _mask.sum() > 0:
+                    _eps = _med * 1e-10
+                    A_reg = A + _eps * sps.diags(_mask)
+                    p = sps.linalg.spsolve(A_reg, b)
 
         # distribute the variables
         self.assembler.distribute_variable(p)

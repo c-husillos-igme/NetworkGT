@@ -94,18 +94,28 @@ def _bc_dir(gb, g, flow, tol):
     b_face_centers = g.face_centers[:, b_faces]
     min_vals, max_vals = gb.bounding_box()
 
+    # Use a BC tolerance proportional to the domain size, not the geometric
+    # meshing tol (1e-8 m). With a domain of ~1000 m, tol=1e-8 would miss all
+    # boundary faces because face centres land at x ≈ min_vals, not x < min_vals.
+    # 1e-3 of the domain extent guarantees detection while remaining precise.
+    domain_extent = max(
+        max_vals[0] - min_vals[0],
+        max_vals[1] - min_vals[1],
+    )
+    bc_tol = max(domain_extent * 1e-3, tol)
+
     if flow == "left_to_right":
-        b_low = b_face_centers[0, :] > max_vals[0] - tol
-        b_high = b_face_centers[0, :] < min_vals[0] + tol
+        b_low = b_face_centers[0, :] > max_vals[0] - bc_tol
+        b_high = b_face_centers[0, :] < min_vals[0] + bc_tol
     elif flow == "right_to_left":
-        b_high = b_face_centers[0, :] > max_vals[0] - tol
-        b_low = b_face_centers[0, :] < min_vals[0] + tol
+        b_high = b_face_centers[0, :] > max_vals[0] - bc_tol
+        b_low = b_face_centers[0, :] < min_vals[0] + bc_tol
     elif flow == "bottom_to_top":
-        b_low = b_face_centers[1, :] > max_vals[1] - tol
-        b_high = b_face_centers[1, :] < min_vals[1] + tol
+        b_low = b_face_centers[1, :] > max_vals[1] - bc_tol
+        b_high = b_face_centers[1, :] < min_vals[1] + bc_tol
     elif flow == "top_to_bottom":
-        b_high = b_face_centers[1, :] > max_vals[1] - tol
-        b_low = b_face_centers[1, :] < min_vals[1] + tol
+        b_high = b_face_centers[1, :] > max_vals[1] - bc_tol
+        b_low = b_face_centers[1, :] < min_vals[1] + bc_tol
     else:
         ValueError("Direction not defined properly")
 
