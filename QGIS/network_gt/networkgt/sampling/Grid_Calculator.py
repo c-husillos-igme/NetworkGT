@@ -1,3 +1,24 @@
+
+# -- QMetaType/QVariant portable aliases (auto-generated) --
+try:
+    from qgis.PyQt.QtCore import QMetaType as _QMT
+    NGT_INT      = _QMT.Type.Int
+    NGT_DOUBLE   = _QMT.Type.Double
+    NGT_STRING   = _QMT.Type.QString
+    NGT_BOOL     = _QMT.Type.Bool
+    NGT_DATE     = _QMT.Type.QDate
+    NGT_DATETIME = _QMT.Type.QDateTime
+    NGT_LONGLONG = _QMT.Type.LongLong
+except (AttributeError, ImportError):
+    from qgis.PyQt.QtCore import QVariant as _QV
+    NGT_INT      = _QV.Int
+    NGT_DOUBLE   = _QV.Double
+    NGT_STRING   = _QV.String
+    NGT_BOOL     = _QV.Bool
+    NGT_DATE     = _QV.Date
+    NGT_DATETIME = _QV.DateTime
+    NGT_LONGLONG = _QV.LongLong
+
 '''This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
 the Free Software Foundation, either version 3 of the License, or
@@ -94,11 +115,11 @@ class GridCalc(QgsProcessingAlgorithm):
             return {}
     
         fs = QgsFields()
-        fs.append(QgsField("Sample_No_", QVariant.Int))
+        fs.append(QgsField("Sample_No_", NGT_INT))
         names =  []
         for field in Grid.fields():
-            if field.type() == QVariant.Double:
-                fs.append(QgsField(field.name(), QVariant.Double))
+            if field.type() == NGT_DOUBLE:
+                fs.append(QgsField(field.name(), NGT_DOUBLE))
                 names.append(field.name())
 
         (writer, dest_id) = self.parameterAsSink(parameters, self.outGrid, context,
@@ -148,7 +169,7 @@ class GridCalc(QgsProcessingAlgorithm):
                         if absolute:
                             v = abs(v)
                     except Exception:
-                        v = np.NaN
+                        v = np.nan
                     rows.append(v)
 
             fet.setAttributes(rows)
