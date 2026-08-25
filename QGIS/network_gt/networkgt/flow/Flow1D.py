@@ -44,7 +44,6 @@ class Flow1D(QgsProcessingAlgorithm):
     outLine = '1D Flow'
     Direction = 'Direction'
     boundSize = 'mesh size'
-    tol = 'Tolerance'
     steps = 'Steps'
     end = 'End'
     lowPressure ='LP'
