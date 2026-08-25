@@ -118,7 +118,7 @@ class TensorGrid(Grid):
         num_faces = num_faces
         num_nodes = num_nodes
 
-        x_coord, y_coord = sp.meshgrid(nodes_x, nodes_y)
+        x_coord, y_coord = np.meshgrid(nodes_x, nodes_y)
 
         nodes = np.vstack(
             (x_coord.flatten(), y_coord.flatten(), np.zeros(x_coord.size))
