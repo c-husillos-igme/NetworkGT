@@ -46,16 +46,46 @@ Those margins are floating-point noise, not differences in computation. 1D Flow'
 | GeoPackage output | Flow copied `fid` onto every emitted feature; as a primary key it made the sink discard all but the first (1D Flow: 1,910 → 98) | source id exported as `orig_fid` |
 | Line Frequency | indexed the parameters dict directly, so omitting an optional field raised `KeyError` outside the GUI | Processing API / `.get()` |
 
+### A note on the 1D Flow node merge tolerance
+
+An earlier attempt at this port added a *Node merge tolerance* parameter to 1D Flow, expressed as a percentage of the median fracture length and defaulting to 0.5%. **This branch does not have it, deliberately.**
+
+The idea was wrong in a way that is easy to miss. The value was forwarded to `read_network(tol=...)`, which passes it straight into `bounding_box.from_points(..., overlap=tol)` — and `overlap` there is a **fraction of the extent, not a distance**. A tolerance of 0.5 therefore did not merge nodes within half a metre; it inflated the meshing domain by 50% in every direction, turning a 0–1000 m domain into −500–1500 m. On the synthetic test network the default value made meshing abort outright with `Elements are not colinear`.
+
+1D Flow here keeps upstream's fixed `tol = 1e-8 * pp.METER`, so the domain is the exact bounding box of the fracture set. The `Domain` line it prints reproduces the reference log character for character:
+
+```
+{'xmin': np.float64(-1e-05), 'xmax': np.float64(1000.00001),
+ 'ymin': np.float64(-7.4253733500000095e-06), 'ymax': np.float64(742.5373424253743)}
+```
+
+If node merging ever does need to be tunable, it has to be plumbed as a separate argument from the bounding-box overlap, not shared with it.
+
 ### Installation
 
 1. Download or clone the `qgis-3.44-v3.30` branch.
-2. Zip the `QGIS/network_gt` directory so the archive contains a single top-level `network_gt/` folder.
+2. Zip the `QGIS/network_gt` directory so that the archive contains **a single top-level `network_gt/` folder** — QGIS rejects the package otherwise. From the repository root:
+
+   ```bash
+   cd QGIS && zip -r ../network_gt.zip network_gt -x '*/__pycache__/*' '*.pyc'
+   ```
+
 3. In QGIS: *Plugins → Manage and Install Plugins → Install from ZIP*.
 4. Run *Processing → NetworkGT → Configure NetworkGT* once to install the Python dependencies.
+
+Verified on QGIS 3.44.9 with Python 3.12.13, NumPy 2.3.5, SciPy 1.17.1, Plotly 6.7.0, meshio 2.3.8 and gmsh 4.15.2: the plugin loads, starts and registers all 33 algorithms.
+
+Extract to a reasonably short path. The vendored PorePy tree is deeply nested, and on Windows a long install path can push individual files past the 260-character limit; the default QGIS profile location is fine.
 
 The workflow and user guide in the [upstream wiki](https://github.com/BjornNyberg/NetworkGT/wiki) apply unchanged: the algorithms and their parameters are the same.
 
 **One behavioural note.** Flow output written to a GeoPackage now carries `orig_fid` instead of `fid`. Anything downstream that referred to `fid` on those layers should use `orig_fid`.
+
+### Contributing back upstream
+
+`master` is kept as an untouched mirror of upstream — zero commits of difference. That is what makes a pull request against `BjornNyberg/NetworkGT` show exactly this branch's commits and nothing else, so the branch is ready to propose as-is.
+
+Two commits would need dropping first, since they describe the fork rather than fix anything: the plugin version bump and this README. The remaining thirteen are self-contained compatibility fixes.
 
 ---
 
