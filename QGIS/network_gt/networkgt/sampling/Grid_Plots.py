@@ -15,8 +15,7 @@ import os
 from qgis.PyQt.QtCore import QCoreApplication, QVariant
 from qgis.core import (edit,QgsField, QgsProcessingParameterField,QgsFeature, QgsProcessingParameterBoolean, QgsProcessingParameterMultipleLayers, QgsProcessingParameterNumber, QgsProcessingParameterEnum, QgsProcessing,QgsWkbTypes, QgsGeometry, QgsProcessingAlgorithm, QgsProcessingParameterFeatureSource, QgsProcessingParameterFeatureSink,QgsProcessingParameterNumber,QgsFeatureSink,QgsFeatureRequest,QgsFields,QgsProperty,QgsVectorLayer)
 from qgis.PyQt.QtGui import QIcon
-from PyQt5.QtCore import QDate, QDateTime
-import PyQt5
+from qgis.PyQt.QtCore import QDate, QDateTime
 
 class GridPlot(QgsProcessingAlgorithm):
 
@@ -89,9 +88,9 @@ class GridPlot(QgsProcessingAlgorithm):
 
         try:
             import pandas as pd
+            import plotly
             import plotly.graph_objs as go
             import plotly.express as px
-            import chart_studio.plotly as py
         except Exception:
             feedback.reportError(QCoreApplication.translate('Error','%s'%(e)))
             feedback.reportError(QCoreApplication.translate('Error',' '))
@@ -133,7 +132,7 @@ class GridPlot(QgsProcessingAlgorithm):
             for name in vNames.keys():
                 try:
                     v = feature[name]
-                    if type(v) == PyQt5.QtCore.QDateTime:
+                    if type(v) == QDateTime:
                         v = v.toPyDateTime().strftime('%d/%m/%Y, %H:%M:%S')
                     vNames[name].append(v)
                 except Exception:
@@ -189,7 +188,7 @@ class GridPlot(QgsProcessingAlgorithm):
                     fig = px.histogram(df, x=X, color=G)
 
         try:
-            py.plot(fig, filename='Animation', auto_open=True)
+            plotly.offline.plot(fig, filename='Animation', auto_open=True)
         except Exception as e:
             fig.show()
 

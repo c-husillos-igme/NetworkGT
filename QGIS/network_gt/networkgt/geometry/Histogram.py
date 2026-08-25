@@ -93,8 +93,8 @@ class Histogram(QgsProcessingAlgorithm):
     def processAlgorithm(self, parameters, context, feedback):
 
         try:
+            import plotly
             import plotly.graph_objs as go
-            import chart_studio.plotly as py
         except Exception as e:
             feedback.reportError(QCoreApplication.translate('Error','%s'%(e)))
             feedback.reportError(QCoreApplication.translate('Error',' '))
@@ -180,7 +180,7 @@ class Histogram(QgsProcessingAlgorithm):
         fig = go.Figure(traces, layout=layout)
 
         try:
-            py.plot(fig, filename='Histogram', auto_open=True)
+            plotly.offline.plot(fig, filename='Histogram', auto_open=True)
         except Exception as e:
             fig.show()
 

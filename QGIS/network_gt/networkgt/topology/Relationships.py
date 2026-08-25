@@ -88,9 +88,9 @@ class Relationships(QgsProcessingAlgorithm):
         try:
             import pandas as pd
             import numpy as np
+            import plotly
             import plotly.graph_objs as go
             import plotly.express as px
-            import chart_studio.plotly as py
         except Exception as e:
             feedback.reportError(QCoreApplication.translate('Error','%s'%(e)))
             feedback.reportError(QCoreApplication.translate('Error',' '))
@@ -245,9 +245,10 @@ class Relationships(QgsProcessingAlgorithm):
 
         layout = go.Layout(images=[dict(source=ngtPath, xref="paper", yref="paper", x=1.0, y=1.0, sizex=0.2, sizey=0.2, xanchor="right",yanchor="bottom")],xaxis_title="Node Type",yaxis_title="Node Count")
         try:
-            py.plot(traces, layout=layout, filename='relationships', auto_open=True)
+            _fig = go.Figure(data=traces, layout=layout)
+            plotly.offline.plot(_fig, filename='relationships', auto_open=True)
         except Exception:
-            fig.show(traces, layout=layout)
+            go.Figure(data=traces, layout=layout).show()
 
         return {}
 

@@ -70,9 +70,9 @@ class permTensorPlot(QgsProcessingAlgorithm):
         norm = parameters[self.norm]
 
         try:
+            import plotly
             import plotly.graph_objs as go
             import numpy as np
-            import chart_studio.plotly as py
         except Exception:
             feedback.reportError(QCoreApplication.translate('Error','Error please install the necessary dependencies.'))
             return {}
@@ -157,7 +157,7 @@ class permTensorPlot(QgsProcessingAlgorithm):
 
             fig = go.Figure(trace, layout=layout)
             try:
-                py.plot(fig, filename='Tensor Plot', auto_open=True)
+                plotly.offline.plot(fig, filename='Tensor Plot', auto_open=True)
             except Exception:
                 fig.show()
 

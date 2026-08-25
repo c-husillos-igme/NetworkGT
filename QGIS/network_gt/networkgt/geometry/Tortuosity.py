@@ -1,3 +1,24 @@
+
+# -- QMetaType/QVariant portable aliases (auto-generated) --
+try:
+    from qgis.PyQt.QtCore import QMetaType as _QMT
+    NGT_INT      = _QMT.Type.Int
+    NGT_DOUBLE   = _QMT.Type.Double
+    NGT_STRING   = _QMT.Type.QString
+    NGT_BOOL     = _QMT.Type.Bool
+    NGT_DATE     = _QMT.Type.QDate
+    NGT_DATETIME = _QMT.Type.QDateTime
+    NGT_LONGLONG = _QMT.Type.LongLong
+except (AttributeError, ImportError):
+    from qgis.PyQt.QtCore import QVariant as _QV
+    NGT_INT      = _QV.Int
+    NGT_DOUBLE   = _QV.Double
+    NGT_STRING   = _QV.String
+    NGT_BOOL     = _QV.Bool
+    NGT_DATE     = _QV.Date
+    NGT_DATETIME = _QV.DateTime
+    NGT_LONGLONG = _QV.LongLong
+
 '''This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
 the Free Software Foundation, either version 3 of the License, or
@@ -107,8 +128,8 @@ class Tortuosity(QgsProcessingAlgorithm):
         plot = True
 
         try:
+            import plotly
             import plotly.graph_objs as go
-            import chart_studio.plotly as py
         except Exception:
             feedback.reportError(QCoreApplication.translate('Error','Plotting will be disabled as plotly module did not load - please install the necessary dependencies. '))
             plot = False
@@ -133,10 +154,10 @@ class Tortuosity(QgsProcessingAlgorithm):
             if field.name() not in skip:
                 fs.append( QgsField(field.name() ,field.type() ))
 
-        fs.append(QgsField('Value', QVariant.Double))
-        fs.append(QgsField('Line', QVariant.String))
-        fs.append(QgsField('Deviation', QVariant.Double))
-        fs.append(QgsField('Tort Index', QVariant.Double))
+        fs.append(QgsField('Value', NGT_DOUBLE))
+        fs.append(QgsField('Line', NGT_STRING))
+        fs.append(QgsField('Deviation', NGT_DOUBLE))
+        fs.append(QgsField('Tort Index', NGT_DOUBLE))
 
         (writer, dest_id) = self.parameterAsSink(parameters, self.Tortuosity, context,
                                             fs, QgsWkbTypes.LineString, Network.sourceCrs())
@@ -551,7 +572,7 @@ class Tortuosity(QgsProcessingAlgorithm):
             )
             fig = go.Figure(traces, layout=layout)
             try:
-                py.plot(fig, filename='Tortuosity', auto_open=True)
+                plotly.offline.plot(fig, filename='Tortuosity', auto_open=True)
             except Exception:
                 fig.show()
 

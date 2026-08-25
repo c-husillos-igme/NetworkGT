@@ -88,8 +88,8 @@ class RoseDiagrams(QgsProcessingAlgorithm):
         try:
             import pandas as pd
             import numpy as np
+            import plotly
             import plotly.graph_objs as go
-            import chart_studio.plotly as py
         except Exception:
             feedback.reportError(QCoreApplication.translate('Error','%s'%(e)))
             feedback.reportError(QCoreApplication.translate('Error',' '))
@@ -237,7 +237,7 @@ class RoseDiagrams(QgsProcessingAlgorithm):
             
         fig = go.Figure(final, layout=layout)
         try:
-            py.plot(fig, filename='Rose Diagram', auto_open=True)
+            plotly.offline.plot(fig, filename='Rose Diagram', auto_open=True)
         except Exception as e:
             fig.show()
 

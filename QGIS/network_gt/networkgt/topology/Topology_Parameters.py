@@ -18,6 +18,27 @@ from qgis.core import *
 
 from qgis.PyQt.QtGui import QIcon
 
+# -- QMetaType/QVariant portable aliases (auto-generated) --
+try:
+    from qgis.PyQt.QtCore import QMetaType as _QMT
+    NGT_INT      = _QMT.Type.Int
+    NGT_DOUBLE   = _QMT.Type.Double
+    NGT_STRING   = _QMT.Type.QString
+    NGT_BOOL     = _QMT.Type.Bool
+    NGT_DATE     = _QMT.Type.QDate
+    NGT_DATETIME = _QMT.Type.QDateTime
+    NGT_LONGLONG = _QMT.Type.LongLong
+except (AttributeError, ImportError):
+    from qgis.PyQt.QtCore import QVariant as _QV
+    NGT_INT      = _QV.Int
+    NGT_DOUBLE   = _QV.Double
+    NGT_STRING   = _QV.String
+    NGT_BOOL     = _QV.Bool
+    NGT_DATE     = _QV.Date
+    NGT_DATETIME = _QV.DateTime
+    NGT_LONGLONG = _QV.LongLong
+
+
 class TopologyParameters(QgsProcessingAlgorithm):
 
     Sample_Area = 'Sample Area'
@@ -95,8 +116,8 @@ class TopologyParameters(QgsProcessingAlgorithm):
         plot = parameters[self.Plot]
 
         try:
+            import plotly
             import plotly.graph_objs as go
-            import chart_studio.plotly as py
             from plotly.subplots import make_subplots
         except Exception:
             feedback.reportError(QCoreApplication.translate('Error','Plotting will be disabled as plotly module did not load - please install the necessary dependencies.'))
@@ -260,18 +281,18 @@ class TopologyParameters(QgsProcessingAlgorithm):
 
         fs = QgsFields()
 
-        fs.append(QgsField('Sample_No_', QVariant.Int))
+        fs.append(QgsField('Sample_No_', NGT_INT))
 
         field_check = SA.fields().indexFromName('Radius')
 
         if field_check != -1:
-            fs.append(QgsField('Radius', QVariant.Double))
-            fs.append(QgsField('Rotation', QVariant.Double))
-            fs.append(QgsField('Spacing', QVariant.Double))
+            fs.append(QgsField('Radius', NGT_DOUBLE))
+            fs.append(QgsField('Rotation', NGT_DOUBLE))
+            fs.append(QgsField('Spacing', NGT_DOUBLE))
 
         count = 0
         for c in df:
-            fs.append(QgsField(c, QVariant.Double))
+            fs.append(QgsField(c, NGT_DOUBLE))
             count +=1
 
         (writer, dest_id) = self.parameterAsSink(parameters, self.TP, context,
@@ -375,7 +396,7 @@ class TopologyParameters(QgsProcessingAlgorithm):
             fig.update_layout(layout)
 
             try:
-                py.plot(fig, filename='Ternary Diagram', auto_open=True)
+                plotly.offline.plot(fig, filename='Ternary Diagram', auto_open=True)
             except Exception:
 
                 fig.show()
@@ -393,7 +414,6 @@ class TopologyParameters(QgsProcessingAlgorithm):
             path = os.path.join(dirname,'TP.qml')
             output.loadNamedStyle(path)
             output.triggerRepaint()
-
         except Exception:
             pass
         return {self.TP:self.dest_id}
