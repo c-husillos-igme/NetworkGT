@@ -1,47 +1,40 @@
-# This file contains metadata for your plugin.
-
-# This file should be included when you package your plugin.# Mandatory items:
-
+# Metadata for NetworkGT plugin
 [general]
 name=NetworkGT
-qgisMinimumVersion=3.10
-description=NetworkGT (Network Geometry and Topology) Toolbox is a set of tools designed for the geometric and topological analysis of fracture networks.
-version=1.0
+qgisMinimumVersion=3.34
+description=NetworkGT (Network Geometry and Topology) Toolbox for fracture network analysis. Compatibility patch for QGIS 3.44.9 Solothurn (Python 3.12, NumPy 2.x, meshio 5.x).
+version=3.30
 author=Bjorn Nyberg
 email=bjorn.nyberg@uib.no
-
-about=Citation - Nyberg, B., Nixon, C.W., Sanderson, D.J., 2018, NetworkGT: A GIS tool for geometric and topological analyses of two-dimensional fracture networks. Geosphere, v. 14, no. 4, doi:10.1130/GES01595.1.
-
+about=Citation: Nyberg et al. (2018), NetworkGT: A GIS tool for geometric and topological analyses of two-dimensional fracture networks. Geosphere v.14 no.4.
+	Community compatibility patch for QGIS 3.34-3.44 by Claude/Anthropic, 2026.
 tracker=https://github.com/BjornNyberg/NetworkGT/issues
 repository=https://github.com/BjornNyberg/NetworkGT/tree/master/QGIS/network_gt
-# End of mandatory metadata
-
-# Recommended items:
-
 hasProcessingProvider=yes
-# Uncomment the following line and add your changelog:
-# changelog=
-
-# Tags are comma separated with spaces allowed
-tags=topology, geometry, fracture networks, nodes, branches, distribution analyses, rose diagram, sets, histogram, line frequency, clusters, blocks, contour grids,tortuosity, shortest pathway, skeleton, repair, snap, flow, aperture, permeability, percolation
-
+changelog=v3.30: structured.py: sp.meshgrid → np.meshgrid (scipy no tiene meshgrid; fix necesario para 2D Flow).
+	v3.29: Flow1D/Flow2D: sys.path.insert temporal (se elimina al finalizar) para no contaminar el sys.path de QGIS entre ejecuciones; corrige ImportError en recarga del plugin.
+	v3.28: script de verificacion corregido (busca targeted regularisation en lugar de 1e-12); reempaquetado con todos los fixes de v3.27 confirmados.
+	v3.27: flow.py: regularizacion diagonal (eps=1e-12*max_diag) antes del solver; fracturas aisladas (sin BC Dirichlet) hacen la matriz global singular -> NaN en todo el sistema. Fracturas aisladas ahora dan p=0.
+	v3.26: map_geometry.project_points_to_line: ValueError collinearity reemplazado por tolerancia adaptativa (misma causa que los asserts anteriores en sort_points_on_line); compute_tangent zero-tangent assert -> warning+fallback.
+	v3.25: simplex._meshio_cells_and_cell_info: concatena CellBlocks del mismo tipo en lugar de sobreescribir (causa raiz del output con 30 filas identicas y todo NaN — solo el ultimo bloque Physical Line sobrevivia).
+	v3.24: fcts._bc_dir: tol=1e-8 replaced by domain_extent*1e-3 for BC detection (geometric tol is 1e8x too tight for 1000m domains, causing all-NaN pressure output).
+	v3.23: sparse_mat.slice_indices: int(slice_ind) fixed (numpy 2.x); full scan of sparse_mat.py confirmed clean.
+	v3.22: sparse_mat.py int(ind) numpy 2.x fix; gmsh runner rewritten with speed flags (Delaunay algo, no smoothing, CharacteristicLengthMin); runner script uses list-of-lines (no f-string/dedent indent bugs).
+	v3.21: gmsh subprocess completely rewritten: live-polling Popen, ALL GUI options disabled, dims=2 for 2D DFN, PYTHONPATH includes user site-packages, GMSH_OK sentinel for reliable completion detection.
+	v3.20: gmsh subprocess uses python3.exe not qgis-bin.exe (fixes QGIS relaunch on Windows).
+	v3.19: gmsh runs in isolated subprocess (fixes Windows access violation crash); metadata format fixed.
+	v3.18: unique_columns_tol O(n2) loop replaced with cKDTree O(n log n).
+	v3.17: gmsh.initialize signal.signal patched for QGIS worker threads.
+	v3.16: All DFN-path asserts replaced with adaptive tolerances or warnings.
+	v3.15-3.14: map_geometry sort_points_on_line robust for UTM coordinates.
+	v3.13: gmsh Python API used directly (no external executable needed).
+	v3.10: QMetaType shim position fixed (NameError NGT_STRING at runtime).
+	v3.9: np.in1d replaced with np.isin across porepy (numpy 2.x).
+	v3.5: Full QGIS 3.44.9 compatibility patch (PyQt5, QVariant, numpy 2.x, pandas 2.x, meshio 5.x).
+tags=topology,geometry,fracture networks,nodes,branches,flow,aperture,permeability
 homepage=https://github.com/BjornNyberg/NetworkGT/wiki
 category=Analysis
 icon=icon.png
-# experimental flag
 experimental=False
-
-# deprecated flag (applies to the whole plugin, not just a single version)
 deprecated=False
-
-# Since QGIS 3.8, a comma separated list of plugins to be installed
-# (or upgraded) can be specified.
-# Check the documentation for more information.
-# plugin_dependencies=
-
-#Category of the plugin: Raster, Vector, Database or Web
-#category=Vector
-
-# If the plugin can run on QGIS Server.
 server=False
-
