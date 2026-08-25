@@ -198,7 +198,15 @@ class Flow2D(QgsProcessingAlgorithm):
         fields = QgsFields()
         for field in layer.fields():
             if field.name() not in newFields:
-                fields.append(QgsField(field.name(),field.type()))
+                name = field.name()
+                # One feature per grid cell and time step, all inheriting the
+                # attributes of the source cell. In a GeoPackage 'fid' is the
+                # primary key, so every step after the first collides and the
+                # sink rejects it while the run still reports success. Carry the
+                # source id under a name the format does not reserve.
+                if name.lower() == 'fid':
+                    name = 'orig_fid'
+                fields.append(QgsField(name,field.type()))
 
         for field in newFields[:-3]:
             fields.append(QgsField(field,NGT_DOUBLE))
