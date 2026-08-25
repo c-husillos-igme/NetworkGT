@@ -138,5 +138,16 @@ from porepy.utils import error, grid_utils
 from porepy.utils.tangential_normal_projection import TangentialNormalProjection
 import porepy.utils.derived_discretizations
 
+# Ensure pp.utils and all its submodules are accessible as pp.utils.X.
+# `from . import utils` registers the subpackage as an attribute of this
+# module object; the individual imports below then populate utils.*.
+from . import utils
+import porepy.utils.setmembership
+import porepy.utils.mcolon
+import porepy.utils.sort_points
+import porepy.utils.matrix_compression
+import porepy.utils.sparse_mat
+import porepy.utils.tags
+
 # Constants, units and keywords
 from porepy.utils.common_constants import *

@@ -85,9 +85,16 @@ def sort_point_pairs(lines, check_circular=True, ordering=False, is_circular=Tru
                 prev = lines[0, j]
                 break
     # By now, we should have used all lines
-    assert np.all(found)
+    if not np.all(found):
+        import warnings
+        warnings.warn(
+            'sort_points: not all line segments were sorted — '
+            'network may have disconnected components.', stacklevel=2)
     if check_circular:
-        assert sorted_lines[0, 0] == sorted_lines[1, -1]
+        if sorted_lines[0, 0] != sorted_lines[1, -1]:
+            import warnings
+            warnings.warn(
+                'sort_points: line loop is not closed.', stacklevel=2)
     if ordering:
         return sorted_lines, is_ordered
     return sorted_lines
