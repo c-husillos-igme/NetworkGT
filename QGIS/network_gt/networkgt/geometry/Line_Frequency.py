@@ -120,8 +120,8 @@ class LineFrequency(QgsProcessingAlgorithm):
 
         LG = self.parameterAsSource(parameters, self.LG, context)
         Network = self.parameterAsSource(parameters, self.Network, context)
-        Norm = parameters[self.Norm]
-        Combine = parameters[self.Combine]
+        Norm = self.parameterAsBool(parameters, self.Norm, context)
+        Combine = self.parameterAsBool(parameters, self.Combine, context)
 
         field_check = LG.fields().indexFromName('Sample_No_')
 
@@ -136,8 +136,14 @@ class LineFrequency(QgsProcessingAlgorithm):
                 pr.changeAttributeValues({feature.id():{f_len:feature.id()}})
             editLayer.commitChanges()
 
-        wF = parameters[self.Weight]
-        gF = parameters[self.Group]
+        # Optional field parameters are absent from the dictionary when the
+        # algorithm is driven from processing.run(), a graphical model or
+        # qgis_process, so indexing it raises KeyError. The GUI always supplies
+        # them, which is why this only ever failed outside it. Use .get() rather
+        # than parameterAsString(): the checks below compare against None, and
+        # parameterAsString() would return an empty string instead.
+        wF = parameters.get(self.Weight)
+        gF = parameters.get(self.Group)
 
         index = QgsSpatialIndex(Network.getFeatures())
         orig_data = {feature.id():feature for feature in Network.getFeatures()}
