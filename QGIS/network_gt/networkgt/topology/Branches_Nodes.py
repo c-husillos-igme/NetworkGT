@@ -18,6 +18,27 @@ from qgis.core import (QgsField, QgsSpatialIndex, QgsProcessingUtils, QgsProcess
 from qgis.PyQt.QtGui import QIcon
 from math import ceil
 
+
+# -- QMetaType/QVariant portable aliases (auto-generated) --
+try:
+    from qgis.PyQt.QtCore import QMetaType as _QMT
+    NGT_INT      = _QMT.Type.Int
+    NGT_DOUBLE   = _QMT.Type.Double
+    NGT_STRING   = _QMT.Type.QString
+    NGT_BOOL     = _QMT.Type.Bool
+    NGT_DATE     = _QMT.Type.QDate
+    NGT_DATETIME = _QMT.Type.QDateTime
+    NGT_LONGLONG = _QMT.Type.LongLong
+except (AttributeError, ImportError):
+    from qgis.PyQt.QtCore import QVariant as _QV
+    NGT_INT      = _QV.Int
+    NGT_DOUBLE   = _QV.Double
+    NGT_STRING   = _QV.String
+    NGT_BOOL     = _QV.Bool
+    NGT_DATE     = _QV.Date
+    NGT_DATETIME = _QV.DateTime
+    NGT_LONGLONG = _QV.LongLong
+
 class BranchesNodes(QgsProcessingAlgorithm):
 
     Network='Network'
@@ -95,7 +116,7 @@ class BranchesNodes(QgsProcessingAlgorithm):
         if field_check == -1:
             editLayer = self.parameterAsLayer(parameters, self.Sample_Area, context)
             pr = editLayer.dataProvider()
-            pr.addAttributes([QgsField('Sample_No_', QVariant.Int)])
+            pr.addAttributes([QgsField('Sample_No_', NGT_INT)])
             editLayer.updateFields()
             f_len = editLayer.fields().indexFromName('Sample_No_')
             editLayer.startEditing()
@@ -110,15 +131,15 @@ class BranchesNodes(QgsProcessingAlgorithm):
         fields = QgsFields()
         new_fields = ['Class','Connection','Weight','Sample_No_','Length']
 
-        fields.append(QgsField("Class", QVariant.String))
-        fields.append(QgsField("Connection", QVariant.String))
-        fields.append(QgsField("Weight", QVariant.Double))
-        fields.append(QgsField("Sample_No_", QVariant.Int))
-        fields.append(QgsField("Length", QVariant.Double))
+        fields.append(QgsField("Class", NGT_STRING))
+        fields.append(QgsField("Connection", NGT_STRING))
+        fields.append(QgsField("Weight", NGT_DOUBLE))
+        fields.append(QgsField("Sample_No_", NGT_INT))
+        fields.append(QgsField("Length", NGT_DOUBLE))
 
         fields2 = QgsFields()
-        fields2.append(QgsField("Class", QVariant.String))
-        fields2.append(QgsField("Sample_No_", QVariant.Int))
+        fields2.append(QgsField("Class", NGT_STRING))
+        fields2.append(QgsField("Sample_No_", NGT_INT))
 
         (writer2, dest_id2) = self.parameterAsSink(parameters, self.Nodes, context,
                                            fields2, QgsWkbTypes.Point, layer.sourceCrs())
@@ -384,7 +405,6 @@ class BranchesNodes(QgsProcessingAlgorithm):
             path = os.path.join(dirname,'nodes.qml')
             output2.loadNamedStyle(path)
             output2.triggerRepaint()
-
         except Exception as e:
             pass
         return {self.Branches:self.dest_id,self.Nodes:self.dest_id2}

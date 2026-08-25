@@ -1,3 +1,24 @@
+
+# -- QMetaType/QVariant portable aliases (auto-generated) --
+try:
+    from qgis.PyQt.QtCore import QMetaType as _QMT
+    NGT_INT      = _QMT.Type.Int
+    NGT_DOUBLE   = _QMT.Type.Double
+    NGT_STRING   = _QMT.Type.QString
+    NGT_BOOL     = _QMT.Type.Bool
+    NGT_DATE     = _QMT.Type.QDate
+    NGT_DATETIME = _QMT.Type.QDateTime
+    NGT_LONGLONG = _QMT.Type.LongLong
+except (AttributeError, ImportError):
+    from qgis.PyQt.QtCore import QVariant as _QV
+    NGT_INT      = _QV.Int
+    NGT_DOUBLE   = _QV.Double
+    NGT_STRING   = _QV.String
+    NGT_BOOL     = _QV.Bool
+    NGT_DATE     = _QV.Date
+    NGT_DATETIME = _QV.DateTime
+    NGT_LONGLONG = _QV.LongLong
+
 '''This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
 the Free Software Foundation, either version 3 of the License, or
@@ -105,12 +126,12 @@ class ContourGrid(QgsProcessingAlgorithm):
             r = rotation
 
         fs = QgsFields()
-        field_names = [QgsField('Sample_No_', QVariant.Int),
-                            QgsField('Area', QVariant.Double),
-                            QgsField('Circ', QVariant.Double),
-                            QgsField('Radius', QVariant.Double),
-                            QgsField('Rotation', QVariant.Double),
-                            QgsField('Spacing', QVariant.Double)]
+        field_names = [QgsField('Sample_No_', NGT_INT),
+                            QgsField('Area', NGT_DOUBLE),
+                            QgsField('Circ', NGT_DOUBLE),
+                            QgsField('Radius', NGT_DOUBLE),
+                            QgsField('Rotation', NGT_DOUBLE),
+                            QgsField('Spacing', NGT_DOUBLE)]
 
         for f in field_names:
             fs.append(f)
