@@ -3,7 +3,7 @@
 name=NetworkGT
 qgisMinimumVersion=3.34
 description=NetworkGT (Network Geometry and Topology) Toolbox for fracture network analysis. Compatibility patch for QGIS 3.44.9 Solothurn (Python 3.12, NumPy 2.x, meshio 5.x).
-version=3.30
+version=3.31
 author=Bjorn Nyberg
 email=bjorn.nyberg@uib.no
 about=Citation: Nyberg et al. (2018), NetworkGT: A GIS tool for geometric and topological analyses of two-dimensional fracture networks. Geosphere v.14 no.4.
@@ -11,7 +11,8 @@ about=Citation: Nyberg et al. (2018), NetworkGT: A GIS tool for geometric and to
 tracker=https://github.com/BjornNyberg/NetworkGT/issues
 repository=https://github.com/BjornNyberg/NetworkGT/tree/master/QGIS/network_gt
 hasProcessingProvider=yes
-changelog=v3.30: structured.py: sp.meshgrid → np.meshgrid (scipy no tiene meshgrid; fix necesario para 2D Flow).
+changelog=v3.31: Line Frequency lee sus parametros opcionales con la API de Processing (KeyError al ejecutarlo fuera de la GUI); 1D/2D Flow exportan el id de origen como orig_fid para que el destino GeoPackage no descarte casi todas las entidades (1D Flow: 1910 en shapefile frente a 98 en gpkg).
+	v3.30: structured.py: sp.meshgrid → np.meshgrid (scipy no tiene meshgrid; fix necesario para 2D Flow).
 	v3.29: Flow1D/Flow2D: sys.path.insert temporal (se elimina al finalizar) para no contaminar el sys.path de QGIS entre ejecuciones; corrige ImportError en recarga del plugin.
 	v3.28: script de verificacion corregido (busca targeted regularisation en lugar de 1e-12); reempaquetado con todos los fixes de v3.27 confirmados.
 	v3.27: flow.py: regularizacion diagonal (eps=1e-12*max_diag) antes del solver; fracturas aisladas (sin BC Dirichlet) hacen la matriz global singular -> NaN en todo el sistema. Fracturas aisladas ahora dan p=0.
